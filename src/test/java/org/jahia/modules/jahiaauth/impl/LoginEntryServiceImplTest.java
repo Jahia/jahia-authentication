@@ -250,9 +250,9 @@ public class LoginEntryServiceImplTest {
 
         Settings site(String siteKey) {
             return sites.computeIfAbsent(siteKey, key -> {
-                Settings settings = new Settings();
-                settings.setSiteKey(key);
-                return settings;
+                Settings created = new Settings();
+                created.setSiteKey(key);
+                return created;
             });
         }
 
@@ -268,8 +268,8 @@ public class LoginEntryServiceImplTest {
 
         @Override
         public ConnectorConfig getConnectorConfig(String siteKey, String connectorName) {
-            Settings settings = site(siteKey);
-            return settings.getValues(connectorName).isEmpty() ? null : new ConnectorConfig(settings, connectorName);
+            Settings siteSettings = site(siteKey);
+            return siteSettings.getValues(connectorName).isEmpty() ? null : new ConnectorConfig(siteSettings, connectorName);
         }
     }
 }

@@ -76,21 +76,22 @@ public class LoginEntryServiceImpl implements LoginEntryService {
         if (returnUrl != null && checkedReturnUrl == null) {
             logger.debug("Dropped a return URL that is not a path under the context path, for connector {}", connectorName);
         }
-        Optional<String> entryUrl;
         try {
-            entryUrl = connector.getLoginEntryUrl(config, request, checkedReturnUrl);
+            // a connector that breaks the contract by answering null fails here like one that throws
+            return connector.getLoginEntryUrl(config, request, checkedReturnUrl)
+                    .filter(entryUrl -> isAcceptedEntryUrl(entryUrl, contextPath, connectorName));
         } catch (RuntimeException e) {
             logger.warn("Connector {} failed to give its login entry URL for site {}", connectorName, siteKey, e);
             return Optional.empty();
         }
-        if (entryUrl == null || !entryUrl.isPresent()) {
-            return Optional.empty();
+    }
+
+    private static boolean isAcceptedEntryUrl(String entryUrl, String contextPath, String connectorName) {
+        if (isPathUnderContext(entryUrl, contextPath)) {
+            return true;
         }
-        if (!isPathUnderContext(entryUrl.get(), contextPath)) {
-            logger.warn("Connector {} gave a login entry URL that is not a path under the context path {}, ignored", connectorName, contextPath);
-            return Optional.empty();
-        }
-        return entryUrl;
+        logger.warn("Connector {} gave a login entry URL that is not a path under the context path {}, ignored", connectorName, contextPath);
+        return false;
     }
 
     /**
